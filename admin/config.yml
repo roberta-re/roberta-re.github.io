@@ -11,6 +11,21 @@ publish_mode: simple
 media_folder: assets/uploads
 public_folder: /assets/uploads
 
+media_libraries:
+  default:
+    config:
+      slugify_filename: true
+      transformations:
+        raster_image:
+          format: webp
+          quality: 80
+          width: 2000
+          height: 2000
+
+slug:
+  encoding: ascii
+  clean_accents: true
+
 collections:
   # ============================================
   # SPAZI
@@ -46,10 +61,10 @@ collections:
         required: false
       - label: "Galleria immagini"
         name: "gallery_images"
-        widget: "list"
-        field: { label: "Immagine", name: "image", widget: "image" }
+        widget: "image"
+        multiple: true
         required: false
-        summary: "{{fields.image}}"
+        hint: "Puoi selezionare più foto insieme."
       - label: "Video YouTube"
         name: "videos"
         widget: "list"
@@ -102,10 +117,10 @@ collections:
         required: false
       - label: "Galleria immagini"
         name: "gallery_images"
-        widget: "list"
-        field: { label: "Immagine", name: "image", widget: "image" }
+        widget: "image"
+        multiple: true
         required: false
-        summary: "{{fields.image}}"
+        hint: "Puoi selezionare più foto insieme."
       - label: "Video YouTube"
         name: "videos"
         widget: "list"
