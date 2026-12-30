@@ -10,42 +10,65 @@
   <script src="https://unpkg.com/@sveltia/cms/dist/sveltia-cms.js"></script>
   <script>
     // Anteprima di Spazi e Comunità: riproduce _layouts/post.html con il CSS del sito.
-    // Se cambi post.html, aggiorna anche questo template.
+    // Se cambi post.html, aggiorna anche questi componenti.
     const h = window.h;
+
+    // --- Utilità ---------------------------------------------------------------
 
     const youtubeId = (url) => url.split('v=').pop().split('&')[0].split('/').pop();
 
-    const tile = (key, content) =>
-      h('div', { key, className: 'col-6 col-sm-4 col-lg-3 mb-4' },
+    // Le foto appena caricate non sono ancora sul sito: getAsset dà il loro indirizzo temporaneo
+    const assetUrl = (getAsset, path) => (path ? String(getAsset(path) ?? path) : '');
+
+    // --- Componenti ------------------------------------------------------------
+
+    // Casella della griglia, come _includes/thumbnail.html
+    const Tile = ({ children }) =>
+      h('div', { className: 'col-6 col-sm-4 col-lg-3 mb-4' },
         h('span', { className: 'thumbnail' },
-          h('span', { className: 'img-wrapper' }, content)));
+          h('span', { className: 'img-wrapper' }, children)));
+
+    const Grid = ({ children }) => h('div', { className: 'row mt-5 mb-5' }, children);
+
+    const CoverImage = ({ src, title }) =>
+      h('div', { className: 'text-center mx-auto mb-5' },
+        h('img', { className: 'featured-image text-center mx-auto rounded', src, alt: title }));
+
+    const Title = ({ title }) =>
+      h('div', { className: 'mainheading' },
+        h('h1', { className: 'posttitle' }, title));
+
+    // Il player YouTube non funziona nell'anteprima (errore 153): mostriamo la copertina
+    const Videos = ({ urls }) =>
+      h(Grid, null, urls.map((url, i) =>
+        h(Tile, { key: i },
+          h('a', { href: `https://www.youtube.com/watch?v=${youtubeId(url)}`, target: '_blank' },
+            h('img', { src: `https://i.ytimg.com/vi/${youtubeId(url)}/hqdefault.jpg`, alt: 'Video YouTube' })))));
+
+    const Gallery = ({ images }) =>
+      h(Grid, null, images.map((src, i) =>
+        h(Tile, { key: i }, h('img', { src }))));
+
+    const Clearfix = () => h('div', { className: 'clearfix' });
+
+    // --- Pagina del progetto ---------------------------------------------------
 
     const ProgettoPreview = ({ data, widgetFor, getAsset }) => {
-      // Le foto appena caricate non sono ancora sul sito: getAsset dà il loro indirizzo temporaneo
-      const src = (path) => (path ? String(getAsset(path) ?? path) : '');
       const videos = data.videos ?? [];
-      const gallery = data.gallery_images ?? [];
+      const gallery = (data.gallery_images ?? []).map((path) => assetUrl(getAsset, path));
 
       return h('main', { className: 'container mt-4' },
-        h('div', null,
-          data.image && h('div', { className: 'text-center mx-auto mb-5' },
-            h('img', {
-              className: 'featured-image text-center mx-auto rounded',
-              src: src(data.image),
-              alt: data.title,
-            })),
-          h('div', { className: 'mainheading' },
-            h('h1', { className: 'posttitle' }, data.title)),
-          h('div', { className: 'article-post' },
-            widgetFor('body'),
-            h('div', { className: 'clearfix' }),
-            videos.length > 0 && h('div', { className: 'row mt-5 mb-5' },
-              videos.map((url, i) => tile(i,
-                h('iframe', { src: `https://www.youtube.com/embed/${youtubeId(url)}`, allowFullScreen: true })))),
-            h('div', { className: 'clearfix' }),
-            gallery.length > 0 && h('div', { className: 'row mt-5 mb-5' },
-              gallery.map((path, i) => tile(i, h('img', { src: src(path) })))))));
+        data.image && h(CoverImage, { src: assetUrl(getAsset, data.image), title: data.title }),
+        h(Title, { title: data.title }),
+        h('div', { className: 'article-post' },
+          widgetFor('body'),
+          h(Clearfix),
+          videos.length > 0 && h(Videos, { urls: videos }),
+          h(Clearfix),
+          gallery.length > 0 && h(Gallery, { images: gallery })));
     };
+
+    // --- Registrazione ---------------------------------------------------------
 
     for (const collection of ['spazi', 'comunita']) {
       CMS.registerPreviewStyle('/assets/css/theme.css', { collection });
