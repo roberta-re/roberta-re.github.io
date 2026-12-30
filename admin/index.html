@@ -9,18 +9,49 @@
 <body>
   <script src="https://unpkg.com/@sveltia/cms/dist/sveltia-cms.js"></script>
   <script>
-    CMS.registerPreviewStyle(`
-      body { margin: 0; padding: 8px 16px; font-family: sans-serif; }
-      img { max-width: 100%; height: auto; }
-      section[data-key-path="gallery_images"] {
-        display: flex; flex-wrap: wrap; gap: 8px;
-      }
-      section[data-key-path="gallery_images"] > h4 { width: 100%; }
-      section[data-key-path="gallery_images"] p { margin: 0; }
-      section[data-key-path="gallery_images"] img {
-        width: 120px; height: 120px; object-fit: cover;
-      }
-    `, { raw: true });
+    // Anteprima di Spazi e Comunità: riproduce _layouts/post.html con il CSS del sito.
+    // Se cambi post.html, aggiorna anche questo template.
+    const h = window.h;
+
+    const youtubeId = (url) => url.split('v=').pop().split('&')[0].split('/').pop();
+
+    const tile = (key, content) =>
+      h('div', { key, className: 'col-6 col-sm-4 col-lg-3 mb-4' },
+        h('span', { className: 'thumbnail' },
+          h('span', { className: 'img-wrapper' }, content)));
+
+    const ProgettoPreview = ({ data, widgetFor, getAsset }) => {
+      // Le foto appena caricate non sono ancora sul sito: getAsset dà il loro indirizzo temporaneo
+      const src = (path) => (path ? String(getAsset(path) ?? path) : '');
+      const videos = data.videos ?? [];
+      const gallery = data.gallery_images ?? [];
+
+      return h('main', { className: 'container mt-4' },
+        h('div', null,
+          data.image && h('div', { className: 'text-center mx-auto mb-5' },
+            h('img', {
+              className: 'featured-image text-center mx-auto rounded',
+              src: src(data.image),
+              alt: data.title,
+            })),
+          h('div', { className: 'mainheading' },
+            h('h1', { className: 'posttitle' }, data.title)),
+          h('div', { className: 'article-post' },
+            widgetFor('body'),
+            h('div', { className: 'clearfix' }),
+            videos.length > 0 && h('div', { className: 'row mt-5 mb-5' },
+              videos.map((url, i) => tile(i,
+                h('iframe', { src: `https://www.youtube.com/embed/${youtubeId(url)}`, allowFullScreen: true })))),
+            h('div', { className: 'clearfix' }),
+            gallery.length > 0 && h('div', { className: 'row mt-5 mb-5' },
+              gallery.map((path, i) => tile(i, h('img', { src: src(path) })))))));
+    };
+
+    for (const collection of ['spazi', 'comunita']) {
+      CMS.registerPreviewStyle('/assets/css/theme.css', { collection });
+      CMS.registerPreviewStyle('/assets/css/custom.css', { collection });
+      CMS.registerPreviewTemplate(collection, ProgettoPreview);
+    }
   </script>
 </body>
 </html>
