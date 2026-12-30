@@ -38,12 +38,21 @@
       h('div', { className: 'mainheading' },
         h('h1', { className: 'posttitle' }, title));
 
-    // Il player YouTube non funziona nell'anteprima (errore 153): mostriamo la copertina
+    // Un link normale aprirebbe una scheda con le restrizioni dell'iframe, che YouTube rifiuta:
+    // la apriamo dalla finestra del CMS
+    const openInNewTab = (url) => (event) => {
+      event.preventDefault();
+      window.open(url, '_blank', 'noopener');
+    };
+
     const Videos = ({ urls }) =>
-      h(Grid, null, urls.map((url, i) =>
-        h(Tile, { key: i },
-          h('a', { href: `https://www.youtube.com/watch?v=${youtubeId(url)}`, target: '_blank' },
-            h('img', { src: `https://i.ytimg.com/vi/${youtubeId(url)}/hqdefault.jpg`, alt: 'Video YouTube' })))));
+      h(Grid, null, urls.map((url, i) => {
+        const id = youtubeId(url);
+        const watchUrl = `https://www.youtube.com/watch?v=${id}`;
+        return h(Tile, { key: i },
+          h('a', { href: watchUrl, onClick: openInNewTab(watchUrl) },
+            h('img', { src: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, alt: 'Video YouTube' })));
+      }));
 
     const Gallery = ({ images }) =>
       h(Grid, null, images.map((src, i) =>
